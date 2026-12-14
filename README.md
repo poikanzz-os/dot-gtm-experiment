@@ -13,6 +13,15 @@ I built a first outbound campaign for [Dot](https://www.getdot.ai/) before apply
 - **Messages.** LinkedIn openers for 5 example accounts, in two modes: a short observation with an easy question, or the live hire with a direct offer.
 - **Offer.** A free two-week pilot. The buyer picks three questions they already know the answers to, asks them in Slack, and judges whether Dot gets them right. These terms are a proposal for Dot to confirm.
 
+## How it works
+
+1. **Research.** Three buyer theses are compared against Dot's case studies and live public signals. One is chosen.
+2. **Brief.** The chosen thesis becomes one campaign file: buyer, signal, offer and channel.
+3. **Agents.** Each role (sourcing, GTM, SDR) is a plain prompt file. An AI session runs them in order, and each one reads the previous step's output.
+4. **Run.** Sourcing writes the accounts and their sources to two CSVs. The SDR role turns them into messages and a call brief.
+5. **Check.** A Python script validates the CSVs and recomputes every score, so anyone can verify the results.
+6. **Human gate.** The process stops for approval after research, and nothing is sent without sign-off.
+
 ## Where things are
 
 | File | What it holds |
