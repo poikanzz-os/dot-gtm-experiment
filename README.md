@@ -15,12 +15,26 @@ I built a first outbound campaign for [Dot](https://www.getdot.ai/) before apply
 
 ## How it works
 
-1. **Research.** Three buyer theses are compared against Dot's case studies and live public signals. One is chosen.
-2. **Brief.** The chosen thesis becomes one campaign file: buyer, signal, offer and channel.
-3. **Agents.** Each role (sourcing, GTM, SDR) is a plain prompt file. An AI session runs them in order, and each one reads the previous step's output.
-4. **Run.** Sourcing writes the accounts and their sources to two CSVs. The SDR role turns them into messages and a call brief.
-5. **Check.** A Python script validates the CSVs and recomputes every score, so anyone can verify the results.
-6. **Human gate.** The process stops for approval after research, and nothing is sent without sign-off.
+How a campaign moves from idea to ready-to-send messages.
+
+```mermaid
+flowchart TD
+    A["Compare three buyers<br/>research/buyer-options.md"] --> G1{{"You pick one"}}
+    G1 --> B["Write the campaign<br/>campaign/brief.md"]
+    B --> S["Find companies hiring for it<br/>agents/sourcing.md"]
+    S --> D["Accounts and their sources<br/>run/accounts.csv · run/evidence.csv"]
+    D --> V["Check the data and scores<br/>scripts/review_run.py"]
+    D --> W["Write messages and call brief<br/>agents/gtm.md · agents/sdr.md"]
+    W --> M["Ready-to-review messages<br/>run/messages.md"]
+    M --> G2{{"You approve before sending"}}
+```
+
+## How to use this repo
+
+- **2 minutes:** read the [one-page overview](https://claude.ai/artifact/GujirXeJDNAWaLpJbSPbR4).
+- **5 minutes:** follow one account end to end. Pick a row in [`run/accounts.csv`](run/accounts.csv), open its sources in [`run/evidence.csv`](run/evidence.csv), then read its message in [`run/messages.md`](run/messages.md).
+- **Check it:** run `python3 scripts/review_run.py --expected-count 10`. It validates the data and recomputes every score.
+- **Rerun it:** open an AI coding session (Claude Code or Codex) in this folder and ask it to follow [`AGENTS.md`](AGENTS.md). It runs each step in order and stops for your approval.
 
 ## Where things are
 
@@ -34,14 +48,6 @@ I built a first outbound campaign for [Dot](https://www.getdot.ai/) before apply
 | [`run/messages.md`](run/messages.md) | Openers, the offer and a call brief |
 | [`run/run-log.md`](run/run-log.md) | What was searched, kept and dropped |
 | [`scripts/review_run.py`](scripts/review_run.py) | Checks the data and recomputes every score |
-
-## Rerun the check
-
-```sh
-python3 scripts/review_run.py --expected-count 10
-```
-
-To rerun the whole campaign with an AI agent, start with [AGENTS.md](AGENTS.md).
 
 ## Notes
 
