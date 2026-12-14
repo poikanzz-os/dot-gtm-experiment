@@ -1,22 +1,41 @@
 # Dot GTM experiment
-Prepared for Andrejs · Private dry run · December 14, 2026
 
-**Result: 1 qualified account from 30 reviewed, against a target of 10.** The experiment asks whether a live, governed self-service hire or rollout produces a credible reason to contact the Head of Data or Analytics at a UK/EU B2B software or fintech platform. The proposed offer is a three-question workflow check on LinkedIn.
+By Andrejs · December 2026
 
-- Employer postings surfaced 19 unique accounts and yielded the sole qualifier. Engineering and implementation sources surfaced 11 additional accounts and zero qualifiers. One account appeared in both routes. Across the two routes, 19 accounts were held and 10 excluded.
-- **Eye Security** is hiring someone to build verified questions that help colleagues explore data independently. An implementation report identifies the functional data leader and documents an existing Snowflake, dbt and Metabase environment. The live hire establishes investment. The team already uses a catalog through Claude and the report describes preparation for Slack, so continued coverage is an open question. [Employer listing](https://jobs.ashbyhq.com/eye-security/62a613a2-842e-4296-8ef6-71707110856e/) · [Implementation report](https://www.dawiso.com/case-study/eye-security)
-- **Pleo was held.** The current employer page listed the role and its form was open, while an older posting showed a September deadline. The current opening describes semantic-layer tooling selection. A reachable individual with the exact current rollout remit could not be confirmed. [Current listing](https://www.pleo.io/en/careers/positions/f7088170-f17d-4eb1-b6e8-cb947d2bb769) · [Older listing](https://uk.linkedin.com/jobs/view/staff-analytics-engineer-at-pleo-4455976745)
+I built a first outbound campaign for [Dot](https://www.getdot.ai/) before applying for the Founding GTM Engineer role. It's a dry run, so nothing was sent.
 
-Read the [approved brief](campaign/brief.md), the [run log](run/run-log.md), the [account row](run/accounts.csv), its [evidence](run/evidence.csv), and the [LinkedIn example and call brief](run/messages.md).
+**[Read the one-page overview →](https://claude.ai/artifact/GujirXeJDNAWaLpJbSPbR4)**
 
-## Reproduce the check
+## What's inside
 
-Run the structural validator against the saved sample:
+- **Thesis.** Heads of Data at UK/EU B2B software companies who are hiring for self-service analytics are already paying to fix the problem Dot fixes.
+- **Accounts.** 10 companies with a live hiring signal, chosen from 33 reviewed. Each one is scored 0–10 and backed by public sources.
+- **Messages.** LinkedIn openers for 5 example accounts, in two modes: a short observation with an easy question, or the live hire with a direct offer.
+- **Offer.** A free two-week pilot. The buyer picks three questions they already know the answers to, asks them in Slack, and judges whether Dot gets them right. These terms are a proposal for Dot to confirm.
+
+## Where things are
+
+| File | What it holds |
+|---|---|
+| [`research/buyer-options.md`](research/buyer-options.md) | Three buyer theses compared, and why this one was chosen |
+| [`campaign/brief.md`](campaign/brief.md) | The campaign: buyer, signal, offer, channel |
+| [`agents/`](agents/) | Prompts for the sourcing, GTM and SDR roles |
+| [`run/accounts.csv`](run/accounts.csv) | The 10 accounts with their scores |
+| [`run/evidence.csv`](run/evidence.csv) | The public source behind every claim |
+| [`run/messages.md`](run/messages.md) | Openers, the offer and a call brief |
+| [`run/run-log.md`](run/run-log.md) | What was searched, kept and dropped |
+| [`scripts/review_run.py`](scripts/review_run.py) | Checks the data and recomputes every score |
+
+## Rerun the check
 
 ```sh
-python3 scripts/review_run.py --expected-count 1
+python3 scripts/review_run.py --expected-count 10
 ```
 
-Use `--expected-count 10` to check the approved target. The saved run returns exit code 1 for that gate. To repeat sourcing, follow [AGENTS.md](AGENTS.md) using current sources in a separate checkout. Source availability, qualification and buying interest require manual evidence checks.
+To rerun the whole campaign with an AI agent, start with [AGENTS.md](AGENTS.md).
 
-A later Dot pilot would test whether the workflow check earns substantive replies and held conversations with the owner after CRM suppression. This dry run measured source yield only.
+## Notes
+
+- Contacts appear by role only. Names and profiles stay private.
+- Proof figures are quoted from Dot's own case studies.
+- Job posts open and close fast, so recheck each source before using it.

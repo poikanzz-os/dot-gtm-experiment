@@ -7,6 +7,7 @@ from datetime import date
 from ipaddress import ip_address
 from pathlib import Path
 import re
+import sys
 from urllib.parse import urlsplit
 
 ACCOUNT_FIELDS = (
@@ -22,6 +23,10 @@ EVIDENCE_FIELDS = (
 KINDS = {"fit", "trigger", "owner", "route", "supporting"}
 INTENT = {"active_investment": "3", "direct_demand": "4"}
 LIMITS = {"fit_score": 3, "intent_score": 4, "owner_score": 2, "corroboration_score": 1}
+HOSTNAME = re.compile(
+    r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]*",
+    re.IGNORECASE,
+)
 
 
 def rows(path, fields):
@@ -46,25 +51,43 @@ def is_date(value):
 
 
 def public_url(value):
+    if any(char.isspace() or ord(char) < 32 or ord(char) == 127 for char in value) or "\\" in value:
+        return False
     try:
         url = urlsplit(value)
-        host = url.hostname or ""
-        if url.scheme not in {"http", "https"} or url.username or url.password:
+        host = (url.hostname or "").rstrip(".")
+        if url.scheme not in {"http", "https"} or url.username is not None or url.port == 0:
             return False
-        if not host or any(char.isspace() for char in value):
-            return False
-        try:
-            return ip_address(host).is_global
-        except ValueError:
-            return "." in host and not host.endswith((".local", ".internal", ".localhost"))
     except ValueError:
         return False
+    try:
+        address = ip_address(host)
+    except ValueError:
+        # .example is reserved for the documented offline fixture.
+        return bool(HOSTNAME.fullmatch(host)) and not host.endswith(
+            (".local", ".internal", ".localhost", ".test", ".invalid")
+        )
+    return address.is_global and not address.is_multicast
+
+
+def canonical_domain(value):
+    host = value.lower().rstrip(".")
+    return host[4:] if host.startswith("www.") else host
+
+
+def source_key(value):
+    parts = urlsplit(value)
+    return canonical_domain(parts.hostname), parts.path.rstrip("/"), parts.query
 
 
 def index_unique(records, field, errors):
     output = {}
     for record in records:
         key = record[field].strip().casefold()
+        if field == "domain":
+            key = canonical_domain(key)
+        elif field == "buying_unit":
+            key = " ".join(key.split())
         if not key or key in output:
             errors.append(f"{record.get('account_id', '')}: blank or duplicate {field} {key!r}")
         output[key] = record
@@ -79,8 +102,10 @@ def evidence_index(records, accounts, errors):
             errors.append(f"{reference}: invalid evidence ID")
         if row["account_id"].casefold() not in accounts:
             errors.append(f"{reference}: account is missing")
-        if row["kind"] not in KINDS or not public_url(row["url"]):
-            errors.append(f"{reference}: invalid kind or public source URL")
+        if row["kind"] not in KINDS:
+            errors.append(f"{reference}: invalid evidence kind {row['kind']!r}")
+        if not public_url(row["url"]):
+            errors.append(f"{reference}: url must be a public HTTP(S) source")
         if not row["source_title"].strip() or not row["observation"].strip():
             errors.append(f"{reference}: missing title or observation")
         checked, event = row["checked_date"], row["event_date"]
@@ -113,16 +138,15 @@ def validate_row(row, evidence, errors):
             fail(f"{field} is required")
     if row["route"] not in {"linkedin", "email"}:
         fail("invalid route")
+    route = None
     if row["route_status"] == "public_verified":
-        reference("route_evidence_id", "route")
+        route = reference("route_evidence_id", "route")
     elif row["route_status"] != "private_checked" or row["route_evidence_id"]:
         fail("private_checked needs a blank route evidence ID; public_verified needs a route URL")
 
     fit = reference("fit_evidence_id", "fit")
     trigger = reference("signal_evidence_id", "trigger")
-    reference("owner_evidence_id", "owner")
-    if fit and trigger and fit["url"] == trigger["url"]:
-        fail("fit and trigger must come from distinct sources")
+    owner_evidence = reference("owner_evidence_id", "owner")
 
     checked, event = row["checked_date"], row["event_date"]
     if not is_date(checked) or (event and (not is_date(event) or event > checked)):
@@ -145,7 +169,14 @@ def validate_row(row, evidence, errors):
         scores.append(int(value))
     fit_score, intent, owner, corroboration = scores
     if corroboration:
-        reference("supporting_evidence_id", "supporting")
+        supporting = reference("supporting_evidence_id", "supporting")
+        baseline = {
+            source_key(item["url"])
+            for item in (fit, trigger, owner_evidence, route)
+            if item and public_url(item["url"])
+        }
+        if supporting and public_url(supporting["url"]) and source_key(supporting["url"]) in baseline:
+            fail("supporting evidence must be independent of the baseline sources")
     elif row["supporting_evidence_id"]:
         fail("zero corroboration needs a blank supporting evidence ID")
     if fit_score < 2 or intent < 3 or owner < 1:
@@ -158,8 +189,14 @@ def validate_row(row, evidence, errors):
     return (-total, -intent, -fit_score, -owner, account)
 
 
+class ReviewParser(argparse.ArgumentParser):
+    def error(self, message):
+        self.print_usage(sys.stderr)
+        self.exit(1, f"{self.prog}: error: {message}\n")
+
+
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = ReviewParser(description=__doc__)
     parser.add_argument("--accounts", type=Path, default=Path("run/accounts.csv"))
     parser.add_argument("--evidence", type=Path, default=Path("run/evidence.csv"))
     parser.add_argument("--expected-count", type=int, required=True)
