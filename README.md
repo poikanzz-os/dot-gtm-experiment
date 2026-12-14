@@ -17,16 +17,32 @@ I built a first outbound campaign for [Dot](https://www.getdot.ai/) before apply
 
 How a campaign moves from idea to ready-to-send messages.
 
-```mermaid
-flowchart TD
-    A["Compare three buyers<br/>research/buyer-options.md"] --> G1{{"You pick one"}}
-    G1 --> B["Write the campaign<br/>campaign/brief.md"]
-    B --> S["Find companies hiring for it<br/>agents/sourcing.md"]
-    S --> D["Accounts and their sources<br/>run/accounts.csv · run/evidence.csv"]
-    D --> V["Check the data and scores<br/>scripts/review_run.py"]
-    D --> W["Write messages and call brief<br/>agents/gtm.md · agents/sdr.md"]
-    W --> M["Ready-to-review messages<br/>run/messages.md"]
-    M --> G2{{"You approve before sending"}}
+```
+ 1. Compare three buyers              research/buyer-options.md
+        │
+        ▼
+    ◆ You pick one
+        │
+        ▼
+ 2. Write the campaign                campaign/brief.md
+        │
+        ▼
+ 3. Find companies hiring for it      agents/sourcing.md
+        │
+        ▼
+ 4. Accounts and their sources        run/accounts.csv
+        │                             run/evidence.csv
+        ├──────────────────────┐
+        ▼                      ▼
+ 5. Check data + scores    6. Write messages + call brief
+    scripts/review_run.py     agents/gtm.md · agents/sdr.md
+                               │
+                               ▼
+                           Ready-to-review messages
+                           run/messages.md
+                               │
+                               ▼
+                           ◆ You approve before sending
 ```
 
 ## How to use this repo
